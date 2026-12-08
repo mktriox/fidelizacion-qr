@@ -1,0 +1,79 @@
+<div class="card">
+  <h2>📱 Generador de códigos QR</h2>
+  <p style="color: var(--muted); margin-bottom: 16px; font-size: .9rem;">
+    Agrega hasta {{ maxParams }} parámetros personalizados (clave = valor).
+  </p>
+
+  <div class="form-group">
+    <label>Tipo de QR</label>
+    <select [(ngModel)]="tipo">
+      <option value="url">URL / Enlace</option>
+      <option value="texto">Texto libre</option>
+      <option value="cliente">Cliente registrado</option>
+    </select>
+  </div>
+
+  @if (tipo === 'url') {
+    <div class="form-group">
+      <label>URL base</label>
+      <input [(ngModel)]="contenidoBase" placeholder="https://ejemplo.com/promo">
+    </div>
+  }
+
+  @if (tipo === 'texto') {
+    <div class="form-group">
+      <label>Texto</label>
+      <textarea [(ngModel)]="contenidoBase" rows="2"
+                placeholder="Contenido del QR"></textarea>
+    </div>
+  }
+
+  @if (tipo === 'cliente') {
+    <div class="form-group">
+      <label>Cliente</label>
+      <select [(ngModel)]="clienteId">
+        <option value="">— Seleccionar —</option>
+        @for (c of clientes(); track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </div>
+  }
+
+  <h3 style="margin-top: 20px;">Parámetros ({{ contadorParams }})</h3>
+  @for (p of parametros; track $index) {
+    <div class="param-row">
+      <input [(ngModel)]="p.clave" placeholder="Clave (ej: promo)">
+      <input [(ngModel)]="p.valor" placeholder="Valor (ej: verano2024)">
+      <button class="btn-danger btn-sm" (click)="eliminarParametro($index)">🗑</button>
+    </div>
+  }
+
+  <button class="btn-primary btn-sm"
+          (click)="agregarParametro()"
+          [disabled]="parametros.length >= maxParams">
+    + Agregar parámetro
+  </button>
+
+  <div class="btn-group" style="margin-top: 20px;">
+    <button class="btn-success" (click)="generar()">🔳 Generar QR</button>
+  </div>
+
+  @if (qrData()) {
+    <div class="qr-box">
+      <qrcode
+        [qrdata]="qrData()"
+        [width]="280"
+        [errorCorrectionLevel]="'H'"
+        elementType="canvas"
+        [imageSrc]="'assets/logo-centro.png'"
+        [imageWidth]="50"
+        [imageHeight]="50"
+        (qrCodeURL)="onQrUrl($event)">
+      </qrcode>
+      @if (qrDownloadUrl()) {
+        <a [href]="qrDownloadUrl()" download="qr.png">⬇️ Descargar PNG</a>
+      }
+    </div>
+  }
+</div>

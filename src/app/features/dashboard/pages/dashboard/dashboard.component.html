@@ -1,0 +1,56 @@
+<div class="dashboard-grid">
+
+  <div class="card metric-card">
+    <div class="metric-icon" style="background: #dcfce7; color: #166534;">💵</div>
+    <div>
+      <p class="metric-label">Ingresos del Mes</p>
+      <h3 class="metric-value">$ {{ dashboardSvc.ingresosMesActual() | number:'1.2-2' }}</h3>
+      <span style="font-size: 0.75rem; color: var(--text-muted);">Total histórico: ${{ dashboardSvc.totalVentas() | number:'1.0-0' }}</span>
+    </div>
+  </div>
+
+  <div class="card metric-card">
+    <div class="metric-icon" style="background: #fee2e2; color: #991b1b;">🎁</div>
+    <div>
+      <p class="metric-label">Descuentos Otorgados</p>
+      <h3 class="metric-value">$ {{ dashboardSvc.totalDescuentosOtorgados() | number:'1.2-2' }}</h3>
+      <span style="font-size: 0.75rem; color: var(--text-muted);">Valor regalado a clientes</span>
+    </div>
+  </div>
+
+  <div class="card metric-card">
+    <div class="metric-icon" style="background: #dbeafe; color: #1e40af;">🛒</div>
+    <div>
+      <p class="metric-label">Compras Registradas</p>
+      <h3 class="metric-value">{{ dashboardSvc.totalCompras() }}</h3>
+      <span style="font-size: 0.75rem; color: var(--text-muted);">Tickets en total</span>
+    </div>
+  </div>
+
+  <div class="card metric-card">
+    <div class="metric-icon" style="background: #fef3c7; color: #92400e;">🎟️</div>
+    <div>
+      <p class="metric-label">Tasa de Canje</p>
+      <h3 class="metric-value">{{ dashboardSvc.tasaCanje() }}%</h3>
+      <span style="font-size: 0.75rem; color: var(--text-muted);">{{ dashboardSvc.descuentosUsados() }} usados de {{ dashboardSvc.descuentosUsados() + dashboardSvc.descuentosDisponibles() }}</span>
+    </div>
+  </div>
+
+</div>
+<div class="card">
+  <h2>📈 Ingresos Últimos 7 Días</h2>
+  @if (dashboardSvc.ingresosPorDia().length === 0) {
+    <div class="empty">No hay ingresos en los últimos 7 días.</div>
+  } @else {
+    <div class="bar-chart">
+      @for (dia of dashboardSvc.ingresosPorDia(); track dia.fecha) {
+        <div class="bar-column" [title]="'$ ' + (dia.monto | number:'1.2-2')">
+          <div class="bar-value">${{ dia.monto | number:'1.0-0' }}</div>
+          <!-- Altura basada en el ingreso máximo -->
+          <div class="bar" [style.height.%]="(dia.monto / dashboardSvc.maxIngresoDia()) * 100"></div>
+          <div class="bar-label">{{ dia.fecha | date:'dd/MM' }}</div>
+        </div>
+      }
+    </div>
+  }
+</div>

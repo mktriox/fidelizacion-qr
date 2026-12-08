@@ -1,0 +1,259 @@
+<!-- Formulario alta -->
+<div class="card">
+  <h2>➕ Registrar nuevo cliente</h2>
+  <div class="grid-2">
+    <div class="form-group">
+      <label>Nombre completo *</label>
+      <input [(ngModel)]="nuevoNombre" placeholder="Ej: Juan Pérez">
+    </div>
+    <div class="form-group">
+      <label>Teléfono / Email</label>
+      <input [(ngModel)]="nuevoContacto" placeholder="Ej: 555-1234">
+    </div>
+  </div>
+  <button class="btn-primary" (click)="registrar()">Registrar cliente</button>
+</div>
+
+<!-- Lista -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <h2 style="margin: 0;">Directorio de Clientes</h2>
+
+    <!-- Controles de búsqueda y escáner alineados a la derecha -->
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <button class="btn-primary" (click)="abrirScanner()" style="display: flex; align-items: center; gap: 6px;">
+        📷 Escanear QR
+      </button>
+
+      <input
+        type="text"
+        placeholder="🔍 Buscar cliente..."
+        [ngModel]="terminoBusqueda()"
+        (ngModelChange)="buscar($event)"
+        style="width: 250px; margin: 0;"
+      >
+    </div>
+  </div>
+
+  @if (clientes().length === 0) {
+    <div class="empty">No hay clientes registrados aún.</div>
+  } @else if (clientesFiltrados().length === 0) {
+    <div class="empty">No se encontraron clientes con ese criterio.</div>
+  } @else {
+    <div class="table-container">
+      <table>
+        <thead>
+        <tr>
+          <th>Código</th>
+          <th>Cliente</th>
+          <th>Contacto</th>
+          <th>Progreso</th>
+          <th>Compras</th>
+          <th>Descuentos</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (c of clientesPaginados(); track c.id) {
+            <tr>
+              <td>
+                <span class="badge" style="background: var(--primary-light);
+                 color: var(--primary);
+                  border: 1px solid var(--primary);">
+                  {{ c.codigo }}
+                </span>
+              </td>
+
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <strong>{{ c.nombre }}</strong>
+                  <!-- Badge del Nivel -->
+                  @if (fidelizacionSvc.obtenerNivel(c.id) === 'oro') {
+                    <span class="badge" style="background: #fef08a; color: #854d0e;">🥇 Oro</span>
+                  } @else if (fidelizacionSvc.obtenerNivel(c.id) === 'plata') {
+                    <span class="badge" style="background: #e2e8f0; color: #475569;">🥈 Plata</span>
+                  } @else {
+                    <span class="badge" style="background: #fed7aa; color: #9a3412;">🥉 Bronce</span>
+                  }
+                </div>
+                @if (estaInactivo(c.id)) {
+                  <span class="badge badge-warn" style="margin-left: 8px; font-size: 0.65rem;">⚠️ Inactivo</span>
+                }
+              </td>
+
+              <td style="color: var(--text-muted);">{{ c.telefono || '—' }}</td>
+
+              <td style="min-width: 120px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px;">
+                  <span style="color: var(--text-muted);">Nivel</span>
+                  <strong>{{ progreso(c.id).actual }}/{{ progreso(c.id).meta }}</strong>
+                </div>
+                <div class="progress">
+                  <div class="progress-bar" [style.width.%]="progreso(c.id).porcentaje"></div>
+                </div>
+              </td>
+
+              <td>{{ c.comprasTotales }}</td>
+
+              <td>
+                @if (c.descuentosDisponibles > 0) {
+                  <span class="badge badge-ok">{{ c.descuentosDisponibles }} Disp.</span>
+                } @else {
+                  <span class="badge badge-warn">Ninguno</span>
+                }
+              </td>
+
+              <td>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: nowrap;">
+                  <!-- Botón principal: Registrar Compra -->
+                  <button class="btn-success btn-sm" style="font-weight: 600;" (click)="sumarCompra(c.id)" title="Registrar Compra">
+                    + Compra
+                  </button>
+
+                  <!-- Contenedor de acciones secundarias -->
+                  <div style="display: flex; gap: 6px; align-items: center;">
+
+                    <!-- Usar Descuento (Morado si está disponible, gris si no) -->
+                    <button
+                      class="btn-primary btn-sm"
+                      [style.background-color]="c.descuentosDisponibles > 0 ? 'var(--primary)' : '#e2e8f0'"
+                      [style.color]="c.descuentosDisponibles > 0 ? 'white' : '#94a3b8'"
+                      style="padding: 6px 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+                      (click)="usarDescuento(c.id)"
+                      [disabled]="c.descuentosDisponibles < 1"
+                      title="Usar Descuento">
+                      🎟️
+                    </button>
+
+                    <!-- WhatsApp (Siempre visible, pero valida el teléfono) -->
+                    <!-- WhatsApp -->
+                    @if (c.descuentosDisponibles > 0) {
+                      @if (c.telefono) {
+                        <a [href]="'https://wa.me/' + c.telefono + '?text=¡Hola ' + c.nombre + '! Has ganado un descuento en tu programa de fidelización, de botilleria Tercer Tiempo.'"
+                           target="_blank"
+                           class="btn-sm"
+                           style="padding: 6px 8px; background: #25D366; color: white; text-decoration: none; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+                           title="Enviar WhatsApp">
+                          <!-- Icono SVG de WhatsApp -->
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/>
+                          </svg>
+                        </a>
+                      } @else {
+                        <!-- Botón gris si no hay teléfono -->
+                        <button class="btn-sm"
+                                style="padding: 6px 8px; background: #e2e8f0; color: #94a3b8; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+                                (click)="avisarSinTelefono()"
+                                title="Sin número de teléfono">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/>
+                          </svg>
+                        </button>
+                      }
+                    }
+                    <!-- Historial (Azul claro) -->
+                    <button class="btn-sm"
+                            style="padding: 6px 10px; background: #e0e7ff; color: #4338ca; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+                            (click)="toggleHistorial(c.id)"
+                            title="Ver Historial">
+                      📜
+                    </button>
+
+                    <!-- Imprimir (Gris) -->
+                    <button class="btn-sm"
+                            style="padding: 6px 10px; background: #f1f5f9; color: #475569; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+                            (click)="imprimirTarjeta(c)"
+                            title="Imprimir Tarjeta QR">
+                      🖨️
+                    </button>
+
+                    <!-- Eliminar (Rojo suave, solo para admin) -->
+                    @if (auth.isAdmin()) {
+                      <button class="btn-sm"
+                              style="padding: 6px 10px; background: #fee2e2; color: #ef4444; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+                              (click)="borrar(c.id)"
+                              title="Eliminar Cliente">
+                        🗑️
+                      </button>
+                    }
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            @if (filaExpandida === c.id) {
+              <tr>
+                <td colspan="7" style="padding: 0; border-bottom: 2px solid var(--border);">
+                  <app-historial-descuentos [clienteId]="c.id"></app-historial-descuentos>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- BLOQUE DE PAGINACIÓN -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+      <span style="font-size: 0.85rem; color: var(--text-muted);">
+        Mostrando {{ (paginaActual() - 1) * itemsPorPagina + 1 }}
+        - {{ paginaActual() * itemsPorPagina > clientesFiltrados().length ? clientesFiltrados().length : paginaActual() * itemsPorPagina }}
+        de {{ clientesFiltrados().length }} clientes
+      </span>
+
+      <div style="display: flex; gap: 6px;">
+        <button class="btn-primary btn-sm"
+                style="background: #f1f5f9; color: #334155;"
+                [disabled]="paginaActual() === 1"
+                (click)="cambiarPagina(paginaActual() - 1)">
+          Anterior
+        </button>
+
+        <span style="display: flex; align-items: center; padding: 0 12px; font-weight: bold;">
+          {{ paginaActual() }} / {{ totalPaginas() }}
+        </span>
+
+        <button class="btn-primary btn-sm"
+                style="background: #f1f5f9; color: #334155;"
+                [disabled]="paginaActual() === totalPaginas()"
+                (click)="cambiarPagina(paginaActual() + 1)">
+          Siguiente
+        </button>
+      </div>
+    </div>
+    <!-- FIN DEL BLOQUE DE PAGINACIÓN -->
+  }
+</div>
+
+<!-- MODAL DEL ESCÁNER QR -->
+@if (modalScannerAbierto()) {
+  <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(4px);">
+    <div class="card" style="width: 90%; max-width: 500px; margin: 0; padding: 24px;">
+      <h2 style="text-align: center; margin-bottom: 20px;">📷 Escanear QR del Cliente</h2>
+
+      <app-lector-qr (qrEscaneado)="procesarQrEscaneado($event)"></app-lector-qr>
+
+      <button class="btn-primary btn-sm" style="width: 100%; margin-top: 16px;" (click)="modalScannerAbierto.set(false)">
+        Cancelar y Cerrar
+      </button>
+    </div>
+  </div>
+}
+
+<!-- ZONA DE IMPRESIÓN -->
+
+  <div id="tarjeta-impresion" class="print-only" style="text-align: center; font-family: sans-serif;">
+    <div style="border: 2px solid #000; border-radius: 12px; padding: 30px; max-width: 350px; margin: 0 auto;">
+      <h2 style="margin: 0 0 10px 0;">Tarjeta de Fidelización</h2>
+      <p style="font-size: 1.2rem; margin: 0 0 20px 0;"><strong>{{ clienteParaImprimir()?.nombre }}</strong></p>
+
+      @if (qrImagenBase64()) {
+        <!-- Forzamos el tamaño exacto para que el navegador no lo colapse -->
+        <img [src]="qrImagenBase64()" alt="QR Cliente" style="width: 250px; height: 250px; display: block; margin: 0 auto;">
+      }
+
+      <p style="font-size: 1.5rem; font-weight: bold; margin: 20px 0 0 0;">{{ clienteParaImprimir()?.codigo }}</p>
+      <p style="font-size: 0.8rem; color: #666; margin-top: 10px;">Presenta este código en cada compra para acumular puntos.</p>
+    </div>
+  </div>
+
