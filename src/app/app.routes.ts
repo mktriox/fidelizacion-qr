@@ -44,5 +44,12 @@ export const routes: Routes = [
       import('./features/configuracion/configuracion.routes')
         .then(m => m.CONFIG_ROUTES)
   },
+  {
+    path: 'promociones',
+    canActivate: [authGuard, adminGuard], // Protegido para que solo entren admins
+    loadComponent: () =>
+      import('./features/promociones/pages/promociones/promociones.component')
+        .then(m => m.PromocionesComponent)
+  },
   { path: '**', redirectTo: 'clientes' }
 ];

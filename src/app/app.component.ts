@@ -42,7 +42,7 @@ import { CommonModule } from '@angular/common';
           }
 
           <a routerLink="/clientes" routerLinkActive="active" class="tab">👥 Clientes</a>
-
+          <a routerLink="/promociones" routerLinkActive="active" class="tab">🎉 Promociones</a>
           @if (auth.isAdmin()) {
             <a routerLink="/qr" routerLinkActive="active" class="tab">📱 Generador QR</a>
             <a routerLink="/config" routerLinkActive="active" class="tab">⚙️ Configuración</a>
