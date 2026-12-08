@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { Usuario, Rol } from '../../../../core/models/usuario.model';
-
+import { SupabaseService } from '../../../../core/services/supabase.service';
 @Component({
   selector: 'app-usuarios',
   standalone: true,
@@ -51,6 +51,12 @@ import { Usuario, Rol } from '../../../../core/models/usuario.model';
                     <button class="btn-sm" style="padding: 6px 10px; background: #e0e7ff; color: #4338ca;" (click)="editarUsuario(u)" title="Editar">
                       ✏️
                     </button>
+
+                    <!-- NUEVO BOTÓN PARA CERRAR SESIONES -->
+                    <button class="btn-sm" style="padding: 6px 10px; background: #fef3c7; color: #d97706;" (click)="forzarCierreSesion(u.id)" title="Forzar cierre de sesión">
+                      🚪
+                    </button>
+
                     <button class="btn-sm" style="padding: 6px 10px; background: #fee2e2; color: #ef4444;" (click)="borrarUsuario(u.id)" title="Eliminar">
                       🗑️
                     </button>
@@ -105,7 +111,7 @@ import { Usuario, Rol } from '../../../../core/models/usuario.model';
 export class UsuariosComponent {
   public auth = inject(AuthService);
   private notify = inject(NotificationService);
-
+  private supa= inject(SupabaseService);
   modalAbierto = signal(false);
   usuarioEditando = signal<Usuario | null>(null);
   errorMsg = '';
@@ -162,6 +168,23 @@ export class UsuariosComponent {
       this.notify.success('Usuario eliminado');
     } catch (e: any) {
       this.notify.error(e.message);
+    }
+  }
+
+  async forzarCierreSesion(userId: string) {
+    if (!confirm('¿Cerrar todas las sesiones de este usuario en todos los dispositivos?')) return;
+
+    try {
+      const { data, error } = await this.supa.supabase.functions.invoke('force-logout', {
+        body: { userId: userId }
+      });
+
+      if (error) throw error;
+
+      this.notify.success('Sesiones del usuario cerradas correctamente');
+    } catch (e: any) {
+      console.error(e);
+      this.notify.error('Error al cerrar sesión: ' + (e.message || 'Error desconocido'));
     }
   }
 }

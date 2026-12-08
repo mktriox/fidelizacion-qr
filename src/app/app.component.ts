@@ -3,7 +3,7 @@ import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { NotificationService } from './core/services/notification.service';
 import { AuthService } from './core/services/auth.service';
 import { CommonModule } from '@angular/common';
-
+import { SupabaseService } from './core/services/supabase.service';
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -71,6 +71,7 @@ import { CommonModule } from '@angular/common';
 export class AppComponent {
   readonly notifications = inject(NotificationService);
   readonly auth = inject(AuthService);
+  private supa= inject(SupabaseService);
 
   isDarkMode = false;
 
@@ -81,6 +82,26 @@ export class AppComponent {
       this.isDarkMode = true;
       document.body.classList.add('dark-mode');
     }
+    // Revisar sesión cada 1 minuto si hay un usuario logueado
+    setInterval(async () => {
+      const currentUser = this.auth.usuarioActual();
+      if (currentUser && this.supa.supabase) {
+        try {
+          const { data, error } = await this.supa.supabase
+            .from('usuarios')
+            .select('id')
+            .eq('id', currentUser.id)
+            .single();
+
+          if (error || !data) {
+            this.auth.logout();
+            alert('Tu sesión ha sido cerrada por un administrador.');
+          }
+        } catch (e) {
+          console.error('Error verificando sesión', e);
+        }
+      }
+    }, 60000);
   }
 
   toggleTheme() {
